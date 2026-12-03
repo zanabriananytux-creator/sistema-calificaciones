@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TecNM Teposcolula - Sistema de Gestión Escolar</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="login-screen">
+  <div class="login-container">
+    <div class="login-logo">
+      <img src="{{ url_for('static', filename='imagenes/logo_tecnm.png') }}" alt="TecNM Campus Teposcolula" class="login-logo-img">
+      <h1>TecNM Teposcolula</h1>
+      <p>Sistema de Gestión Escolar</p>
+    </div>
+    <div class="login-error" id="login-error">
+      <i class="fas fa-exclamation-circle"></i> <span id="login-error-text"></span>
+    </div>
+    <form id="login-form" onsubmit="intentarLogin(event)">
+      <div class="login-form-group">
+        <label><i class="fas fa-user"></i> Usuario</label>
+        <input type="text" id="login-user" placeholder="Ingresa tu usuario" autocomplete="username" required>
+      </div>
+      <div class="login-form-group">
+        <label><i class="fas fa-lock"></i> Contraseña</label>
+        <input type="password" id="login-pass" placeholder="Ingresa tu contraseña" autocomplete="current-password" required>
+        <i class="fas fa-eye toggle-password" id="toggle-pass" onclick="togglePassword()"></i>
+      </div>
+      <button type="submit" class="login-btn" id="login-btn">
+        <i class="fas fa-sign-in-alt"></i> Iniciar Sesión
+      </button>
+    </form>
+    <div class="login-footer"><i class="fas fa-shield-alt"></i> Sistema protegido - TecNM Teposcolula</div>
+  </div>
+</div>
+
+<!-- ============ SISTEMA ============ -->
+<div class="app-container" id="app-container">
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><h2>Tec<span>NM "Teposcolula"</span></h2></div>
+    <div class="sidebar-perfil">
+      <img id="perfil-foto" src="" alt="Foto" style="display:none;" onerror="this.style.display='none';document.getElementById('perfil-inicial').style.display='flex';">
+      <div id="perfil-inicial" class="perfil-inicial"><i class="fas fa-user"></i></div>
+      <div class="perfil-info">
+        <div class="perfil-nombre" id="perfil-nombre">Usuario</div>
+        <div class="perfil-rol" id="perfil-rol">Docente</div>
+      </div>
+    </div>
+    <div class="sidebar-menu">
+      <div class="menu-item active" data-page="dashboard"><i class="fas fa-chart-pie"></i><span>Dashboard</span></div>
+      <a class="menu-item menu-externo menu-solo-docente" id="menuTeams" href="https://teams.microsoft.com" target="_blank" rel="noopener noreferrer" style="display:none;" title="Abre Microsoft Teams en otra pestaña"><i class="fab fa-microsoft"></i><span>Microsoft Teams</span><i class="fas fa-arrow-up-right-from-square ext-icon"></i></a>
+      <div class="menu-item menu-solo-admin" data-page="docentes" style="display:none;"><i class="fas fa-user-tie"></i><span>Gestión de Docentes</span></div>
+      <div class="menu-item" data-page="materias"><i class="fas fa-book"></i><span>Registro por Materia</span></div>
+      <div class="menu-item" data-page="alumnos"><i class="fas fa-user-graduate"></i><span>Registro de Alumnos</span></div>
+      <div class="menu-item" data-page="asistencia"><i class="fas fa-clipboard-check"></i><span>Registro de Asistencia</span></div>
+      <div class="menu-item" data-page="calificaciones"><i class="fas fa-star"></i><span>Registro de Calificaciones</span></div>
+      <div class="menu-item" data-page="reportes"><i class="fas fa-file-pdf"></i><span>Reportes</span></div>
+      <div class="menu-item menu-solo-admin" data-page="respaldo" style="display:none;"><i class="fas fa-database"></i><span>Respaldo de Datos</span></div>
+    </div>
+    <button class="logout-btn" onclick="cerrarSesion()"><i class="fas fa-sign-out-alt"></i><span>Cerrar Sesión</span></button>
+  </nav>
+
+  <div class="main-content">
+
+    <!-- DASHBOARD -->
+    <div id="page-dashboard" class="page active">
+
+      <!-- ===== Vista DOCENTE ===== -->
+      <div id="dash-docente-view">
+        <section class="dash-hero">
+          <div class="dash-hero-texto">
+            <span class="dash-hero-fecha" id="dashFechaDocente"></span>
+            <h1 id="dashSaludoDocente">Bienvenido(a)</h1>
+            <p>Resumen de tus materias, alumnos, asistencia y aprovechamiento.</p>
+          </div>
+          <div class="dash-hero-acciones">
+            <a class="btn btn-teams" href="https://teams.microsoft.com" target="_blank" rel="noopener noreferrer" title="Abrir Microsoft Teams en una pestaña nueva"><i class="fab fa-microsoft"></i> Microsoft Teams</a>
+            <button class="btn btn-hero" onclick="cambiarPagina('calificaciones')"><i class="fas fa-star"></i> Calificaciones</button>
+            <button class="btn btn-hero" onclick="cambiarPagina('asistencia')"><i class="fas fa-clipboard-check"></i> Asistencia</button>
+            <button class="btn btn-hero" onclick="cambiarPagina('reportes')"><i class="fas fa-file-pdf"></i> Reportes</button>
+          </div>
+        </section>
+
+        <div class="dash-kpis">
+          <div class="kpi kpi-primary"><div class="kpi-icon"><i class="fas fa-book"></i></div><div class="kpi-body"><div class="kpi-label">Materias</div><div class="kpi-value" id="kpiDocMaterias">0</div><div class="kpi-sub" id="kpiDocMateriasSub">&nbsp;</div></div></div>
+          <div class="kpi kpi-primary"><div class="kpi-icon"><i class="fas fa-users"></i></div><div class="kpi-body"><div class="kpi-label">Alumnos</div><div class="kpi-value" id="dashTotalAlumnos">0</div><div class="kpi-sub" id="kpiDocAlumnosSub">&nbsp;</div></div></div>
+          <div class="kpi kpi-success"><div class="kpi-icon"><i class="fas fa-check-circle"></i></div><div class="kpi-body"><div class="kpi-label">Aprobados</div><div class="kpi-value" id="dashAprobados">0</div><div class="kpi-sub" id="kpiDocAprobadosSub">&nbsp;</div></div></div>
+          <div class="kpi kpi-danger"><div class="kpi-icon"><i class="fas fa-times-circle"></i></div><div class="kpi-body"><div class="kpi-label">Reprobados</div><div class="kpi-value" id="dashReprobados">0</div><div class="kpi-sub" id="kpiDocReprobadosSub">&nbsp;</div></div></div>
+          <div class="kpi kpi-warning"><div class="kpi-icon"><i class="fas fa-percent"></i></div><div class="kpi-body"><div class="kpi-label">Tasa de aprobación</div><div class="kpi-value" id="dashTasaAprobacion">—</div><div class="kpi-sub">sobre alumnos calificados</div></div></div>
+          <div class="kpi kpi-info"><div class="kpi-icon"><i class="fas fa-calendar-check"></i></div><div class="kpi-body"><div class="kpi-label">Asistencia</div><div class="kpi-value" id="dashTasaAsistencia">—</div><div class="kpi-sub" id="dashTasaInasistencia">&nbsp;</div></div></div>
+        </div>
+
+        <div class="dash-filtros">
+          <div class="dash-filtro"><label><i class="fas fa-book"></i> Materia</label>
+            <select id="dashMateriaSelect" class="select-filter" onchange="cargarUnidadesDash(); actualizarDashboard();">
+              <option value="">-- Todas mis materias --</option></select></div>
+          <div class="dash-filtro"><label><i class="fas fa-layer-group"></i> Unidad</label>
+            <select id="dashUnidadSelect" class="select-filter" onchange="actualizarDashboard();">
+              <option value="">-- Todas --</option></select></div>
+          <button class="btn btn-outline btn-sm" onclick="limpiarFiltrosDash()"><i class="fas fa-rotate-left"></i> Ver todas</button>
+        </div>
+
+        <div class="dash-charts-3">
+          <div class="chart-box"><h4>Aprobados / Reprobados</h4><canvas id="dashBarChart"></canvas></div>
+          <div class="chart-box"><h4>Estado general</h4><canvas id="dashDonutChart"></canvas></div>
+          <div class="chart-box"><h4>Asistencia</h4><canvas id="dashAsistChart"></canvas></div>
+        </div>
+
+        <h3 class="dash-seccion"><i class="fas fa-layer-group"></i> Mis materias <small>(clic en una tarjeta para ver su detalle)</small></h3>
+        <div class="materias-grid" id="dashMateriasDocente"><p class="empty-state">Aún no hay materias registradas</p></div>
+
+        <div class="table-container" style="margin-top:20px;" id="dashTablaDocente">
+          <h3>Detalle por Alumno</h3>
+          <div id="dashTablaWrapper"><p class="empty-state">Selecciona una materia para ver el detalle</p></div>
+        </div>
+      </div>
+
+      <!-- ===== Vista ADMINISTRADOR ===== -->
+      <div id="dash-admin-view" style="display:none;">
+        <section class="dash-hero dash-hero-admin">
+          <div class="dash-hero-texto">
+            <span class="dash-hero-fecha" id="dashFechaAdmin"></span>
+            <h1>Panel administrativo</h1>
+            <p>Visión global de docentes, materias, alumnos, aprovechamiento y asistencia del campus.</p>
+          </div>
+          <div class="dash-hero-acciones">
+            <button class="btn btn-hero" onclick="cambiarPagina('docentes'); abrirModalDocente();"><i class="fas fa-user-plus"></i> Agregar docente</button>
+            <button class="btn btn-hero" onclick="cambiarPagina('reportes')"><i class="fas fa-file-pdf"></i> Reportes</button>
+            <button class="btn btn-hero" onclick="cambiarPagina('respaldo')"><i class="fas fa-database"></i> Respaldo</button>
+          </div>
+        </section>
+
+        <div class="dash-kpis">
+          <div class="kpi kpi-primary"><div class="kpi-icon"><i class="fas fa-user-tie"></i></div><div class="kpi-body"><div class="kpi-label">Docentes</div><div class="kpi-value" id="adminTotalDocentes">0</div><div class="kpi-sub">usuarios con rol docente</div></div></div>
+          <div class="kpi kpi-success"><div class="kpi-icon"><i class="fas fa-user-graduate"></i></div><div class="kpi-body"><div class="kpi-label">Alumnos inscritos</div><div class="kpi-value" id="adminTotalAlumnos">0</div><div class="kpi-sub">matrículas únicas</div></div></div>
+          <div class="kpi kpi-warning"><div class="kpi-icon"><i class="fas fa-book"></i></div><div class="kpi-body"><div class="kpi-label">Materias</div><div class="kpi-value" id="adminTotalMaterias">0</div><div class="kpi-sub" id="adminMateriasSub">&nbsp;</div></div></div>
+          <div class="kpi kpi-info"><div class="kpi-icon"><i class="fas fa-percent"></i></div><div class="kpi-body"><div class="kpi-label">Aprobación global</div><div class="kpi-value" id="adminTasaAprob">—</div><div class="kpi-sub" id="adminAprobSub">&nbsp;</div></div></div>
+          <div class="kpi kpi-success"><div class="kpi-icon"><i class="fas fa-calendar-check"></i></div><div class="kpi-body"><div class="kpi-label">Asistencia global</div><div class="kpi-value" id="adminTasaAsist">—</div><div class="kpi-sub" id="adminAsistSub">&nbsp;</div></div></div>
+          <div class="kpi kpi-danger"><div class="kpi-icon"><i class="fas fa-triangle-exclamation"></i></div><div class="kpi-body"><div class="kpi-label">En riesgo</div><div class="kpi-value" id="adminEnRiesgo">0</div><div class="kpi-sub">alumnos reprobando</div></div></div>
+        </div>
+
+        <div class="dash-charts-3">
+          <div class="chart-box"><h4>Alumnos por docente</h4><canvas id="admChartAlumnos"></canvas></div>
+          <div class="chart-box"><h4>Estado académico global</h4><canvas id="admChartEstado"></canvas></div>
+          <div class="chart-box"><h4>% Aprobación por materia</h4><canvas id="admChartMaterias"></canvas></div>
+        </div>
+
+        <div class="table-container" style="margin-top:20px;">
+          <h3><i class="fas fa-chart-line" style="color:var(--primary);"></i> Aprovechamiento por materia</h3>
+          <div id="admMateriasWrapper"><p class="empty-state">Cargando materias...</p></div>
+        </div>
+
+        <div class="dash-filtros" style="margin-top:20px;">
+          <div class="dash-filtro"><label><i class="fas fa-user-tie"></i> Docente</label>
+            <select id="dashDocenteSelect" class="select-filter" onchange="renderMateriasDocenteAdmin();">
+              <option value="">-- Todos --</option></select></div>
+        </div>
+        <div class="table-container" style="margin-top:0;" id="dashTablaAdmin">
+          <h3 id="dashAdminTitulo">Resumen de Docentes</h3>
+          <div id="dashAdminWrapper"><p class="empty-state">Cargando docentes...</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GESTIÓN DE DOCENTES -->
+    <div id="page-docentes" class="page">
+      <div class="page-header">
+        <div><h1>Gestión de Docentes</h1><span class="subtitle">Alta de docentes con nombre, correo, celular y fotografía · solo administrador</span></div>
+        <button class="btn btn-primary" onclick="abrirModalDocente()"><i class="fas fa-user-plus"></i> Agregar Docente</button>
+      </div>
+      <div class="table-container">
+        <h3>Lista de Docentes</h3>
+        <table><thead><tr><th>Foto</th><th>Nombre completo</th><th>Correo</th><th>Celular</th><th>Usuario</th><th>Rol</th><th>Acciones</th></tr></thead>
+        <tbody id="docentesTableBody"><tr><td colspan="7" class="text-center">Cargando...</td></tr></tbody></table>
+      </div>
+    </div>
+
+    <!-- MATERIAS -->
+    <div id="page-materias" class="page">
+      <div class="page-header">
+        <div><h1>Registro por Materia</h1><span class="subtitle">Gestión de materias</span></div>
+        <button class="btn btn-primary" onclick="abrirModalMateria()"><i class="fas fa-plus"></i> Nueva Materia</button>
+      </div>
+      <div class="table-container">
+        <h3>Lista de Materias</h3>
+        <table><thead><tr><th>Clave</th><th>Nombre</th><th>Créditos</th><th>Docente</th><th>Unidades</th><th>Fecha</th><th>Acciones</th></tr></thead>
+        <tbody id="materiasTableBody"><tr><td colspan="7" class="text-center">No hay materias registradas</td></tr></tbody></table>
+      </div>
+    </div>
+
+    <!-- ALUMNOS -->
+    <div id="page-alumnos" class="page">
+      <div class="page-header">
+        <div><h1>Registro de Alumnos por Materia</h1><span class="subtitle">Gestión de alumnos</span></div>
+        <button class="btn btn-primary" onclick="abrirModalAlumno()"><i class="fas fa-user-plus"></i> Agregar Alumno</button>
+      </div>
+      <div class="flex-between mb-20">
+        <div><label style="font-weight:600;margin-right:10px;">Filtrar por materia:</label>
+          <select id="alumnoFiltroMateria" class="select-filter" onchange="renderAlumnos()"><option value="">-- Todas --</option></select></div>
+      </div>
+      <div class="table-container">
+        <h3>Lista de Alumnos</h3>
+        <table><thead><tr><th>Materia</th><th>Matrícula</th><th>Nombre</th><th>Semestre</th><th>Fecha</th><th>Acciones</th></tr></thead>
+        <tbody id="alumnosTableBody"><tr><td colspan="6" class="text-center">No hay alumnos registrados</td></tr></tbody></table>
+      </div>
+    </div>
+
+    <!-- ASISTENCIA -->
+    <div id="page-asistencia" class="page">
+      <div class="page-header">
+        <div><h1>Registro de Asistencia</h1><span class="subtitle">Asistencia por materia y unidad</span></div>
+        <button class="btn btn-success" onclick="guardarAsistencia()"><i class="fas fa-save"></i> Guardar Asistencia</button>
+      </div>
+      <div class="flex-between mb-20" style="flex-wrap:wrap; gap:10px;">
+        <div><label style="font-weight:600;margin-right:10px;">Materia:</label>
+          <select id="asistenciaMateriaSelect" class="select-filter" onchange="cargarUnidadesAsistencia(); renderAsistencia();"><option value="">-- Selecciona --</option></select></div>
+      </div>
+      <div id="asistenciaUnidadesTabs" class="unidad-tabs" style="display:none;"></div>
+      <div class="flex-between mb-20" id="asistenciaControlesFecha" style="display:none;">
+        <div><label style="font-weight:600;margin-right:10px;">Fecha:</label>
+          <input type="date" id="fechaAsistencia" class="select-filter" style="min-width:150px;" onchange="renderAsistencia()">
+          <button class="btn btn-primary btn-sm" onclick="agregarFechaAsistencia()" style="margin-left:8px;"><i class="fas fa-plus"></i> Agregar fecha</button></div>
+      </div>
+      <div class="table-container">
+        <h3 id="asistenciaTitulo">Asistencia por Alumno</h3>
+        <div id="asistenciaTableWrapper"><p class="empty-state">Selecciona una materia</p></div>
+      </div>
+    </div>
+
+    <!-- CALIFICACIONES -->
+    <div id="page-calificaciones" class="page">
+      <div class="page-header">
+        <div><h1>Registro de Calificaciones</h1><span class="subtitle">Calificaciones por materia y unidad</span></div>
+        <button class="btn btn-success" onclick="guardarCalificaciones()"><i class="fas fa-save"></i> Guardar Calificaciones</button>
+      </div>
+      <div class="flex-between mb-20" style="flex-wrap:wrap; gap:10px;">
+        <div><label style="font-weight:600;margin-right:10px;">Materia:</label>
+          <select id="califMateriaSelect" class="select-filter" onchange="cargarUnidadesCalif(); renderCalificaciones();"><option value="">-- Selecciona --</option></select></div>
+        <div><label style="font-weight:600;margin-right:10px;">Unidad:</label>
+          <select id="califUnidadSelect" class="select-filter" onchange="cargarNombreUnidad(); renderCalificaciones();"><option value="">-- Selecciona --</option></select></div>
+        <div><label style="font-weight:600;margin-right:10px;">Nombre Unidad:</label>
+          <input type="text" id="califNombreUnidad" placeholder="Nombre de la unidad" style="padding:8px 14px; border:1px solid #ddd; border-radius:8px;" onchange="guardarNombreUnidad()"></div>
+      </div>
+      <div class="table-container">
+        <h3 id="califTitulo">Calificaciones por Actividad</h3>
+        <div id="calificacionesTableWrapper"><p class="empty-state">Selecciona una materia y unidad</p></div>
+      </div>
+    </div>
+
+    <!-- REPORTES -->
+    <div id="page-reportes" class="page">
+      <div class="page-header"><div><h1>Reportes</h1><span class="subtitle">Genera reportes en PDF o Excel</span></div></div>
+      <div class="reporte-controles">
+        <div class="control-group"><label><i class="fas fa-book"></i> Materia:</label>
+          <select id="reporteMateriaSelect" class="select-filter" onchange="cargarUnidadesReporte(); generarReporteSeleccionado(false);"><option value="">-- Selecciona --</option></select></div>
+        <div class="control-group"><label><i class="fas fa-layer-group"></i> Unidad:</label>
+          <select id="reporteUnidadSelect" class="select-filter" onchange="generarReporteSeleccionado(false)"><option value="">-- General --</option></select></div>
+        <div class="control-group"><label><i class="fas fa-file"></i> Tipo:</label>
+          <select id="reporteTipoSelect" class="select-filter" onchange="generarReporteSeleccionado(false)">
+            <option value="alumnos">Reporte de Alumnos</option>
+            <option value="asistencia">Reporte de Asistencia</option>
+            <option value="calificaciones">Reporte de Calificaciones</option></select></div>
+        <div class="control-group"><label><i class="fas fa-download"></i> Formato:</label>
+          <div class="formato-botones">
+            <button class="formato-btn pdf selected" id="btnFormatoPDF" onclick="seleccionarFormato('pdf')"><i class="fas fa-file-pdf"></i> PDF</button>
+            <button class="formato-btn excel" id="btnFormatoExcel" onclick="seleccionarFormato('excel')"><i class="fas fa-file-excel"></i> Excel</button></div><small class="formato-hint"><i class="fas fa-info-circle"></i> PDF: tamaño Carta · horizontal</small></div>
+        <div class="control-group" style="align-self:flex-end; display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline" onclick="generarReporteSeleccionado(false)"><i class="fas fa-eye"></i> Vista previa</button>
+          <button class="btn btn-primary" onclick="generarReporteSeleccionado()"><i class="fas fa-download"></i> Descargar reporte</button></div>
+      </div>
+      <div class="table-container mt-20"><h3>Vista previa del reporte</h3>
+        <div id="reportePreview"><p class="empty-state">Selecciona materia, unidad y tipo para ver el reporte en esta página</p></div></div>
+    </div>
+
+    <!-- RESPALDO -->
+    <div id="page-respaldo" class="page">
+      <div class="page-header">
+        <div><h1>Respaldo de Datos</h1><span class="subtitle">Solo el administrador puede realizar estas acciones</span></div>
+      </div>
+      <div class="table-container">
+        <h3><i class="fas fa-download" style="color:#27ae60;"></i> Descargar Respaldo</h3>
+        <p style="margin-bottom:15px; color:#555;">Guarda una copia de seguridad de TODOS tus registros en un archivo JSON.</p>
+        <button class="btn btn-success" onclick="generarRespaldo()"><i class="fas fa-download"></i> Descargar respaldo completo (.json)</button>
+        <hr style="margin:25px 0; border:1px solid #eee;">
+        <h3><i class="fas fa-upload" style="color:#e67e22;"></i> Restaurar desde archivo</h3>
+        <p style="margin-bottom:15px; color:#555;">Selecciona tu archivo <strong>respaldo_tennm.json</strong>.</p>
+        <input type="file" id="archivo-respaldo" accept=".json" style="margin-bottom:10px;"><br>
+        <button class="btn btn-warning" onclick="restaurarRespaldo()"><i class="fas fa-upload"></i> Restaurar registros</button>
+        <p style="color:#e74c3c; margin-top:10px; font-size:0.85rem;"><i class="fas fa-exclamation-triangle"></i> <strong>Advertencia:</strong> Esta acción reemplazará todos los datos actuales.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL DOCENTE -->
+<div class="modal-overlay" id="modalDocente">
+  <div class="modal">
+    <h2><i class="fas fa-user-tie"></i> Agregar Nuevo Docente</h2>
+    <form id="formDocente" onsubmit="guardarDocente(event)">
+      <div class="form-group"><label>Nombre completo *</label><input type="text" id="docenteNombre" required placeholder="Ej: Ing. María González López"></div>
+      <div class="form-group"><label>Correo electrónico *</label><input type="email" id="docenteCorreo" required placeholder="Ej: maria.gonzalez@tecnmteposcolula.edu.mx"></div>
+      <div class="form-group"><label>Celular *</label><input type="tel" id="docenteCelular" required placeholder="Ej: 951 123 4567" pattern="[0-9+\s()-]{7,15}"></div>
+      <div class="form-group"><label>Fotografía</label>
+        <input type="file" id="docenteFotoFile" accept="image/*" onchange="leerFotoDocente(this)">
+        <img id="docenteFotoPreview" class="foto-docente-preview" alt="Vista previa de la foto" style="display:none;">
+        <input type="hidden" id="docenteFotoData">
+        <small>Formatos JPG o PNG. La foto se guarda junto con el registro del docente.</small>
+      </div>
+      <div class="form-group"><label>Contraseña inicial (opcional)</label>
+        <input type="password" id="docenteContrasena" minlength="4" placeholder="Vacía = docente123">
+        <small>Puedes cambiarla después con el botón «Contraseña» de la lista.</small>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" onclick="cerrarModal('modalDocente')">Cancelar</button>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Guardar</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL CONTRASEÑA -->
+<div class="modal-overlay" id="modalContrasena">
+  <div class="modal" style="max-width:420px;">
+    <h2><i class="fas fa-key"></i> Cambiar Contraseña</h2>
+    <p style="margin-bottom:15px; color:#555; font-size:0.9rem;">Usuario: <strong id="contrasenaUsuarioNombre"></strong></p>
+    <form id="formContrasena" onsubmit="guardarContrasena(event)">
+      <input type="hidden" id="contrasenaUsuarioId">
+      <div class="form-group"><label>Nueva contraseña</label><input type="password" id="nuevaContrasena" required minlength="4"></div>
+      <div class="form-group"><label>Confirmar contraseña</label><input type="password" id="confirmarContrasena" required minlength="4"></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" onclick="cerrarModal('modalContrasena')">Cancelar</button>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Guardar</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL MATERIA -->
+<div class="modal-overlay" id="modalMateria">
+  <div class="modal">
+    <h2 id="modalMateriaTitle">Nueva Materia</h2>
+    <form id="formMateria" onsubmit="guardarMateria(event)">
+      <input type="hidden" id="editMateriaId">
+      <div class="form-group"><label>Nombre de la materia</label><input type="text" id="materiaNombre" required></div>
+      <div class="form-group"><label>Créditos</label><select id="materiaCreditos"><option value="6">6</option><option value="5">5</option><option value="4">4</option><option value="3">3</option></select></div>
+      <div class="form-group"><label>Clave</label><input type="text" id="materiaClave" required></div>
+      <div class="form-group"><label>Docente</label><input type="text" id="materiaDocente" required></div>
+      <div class="form-group"><label>Número de unidades</label><select id="materiaUnidades">
+        <option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option><option value="6">6</option></select></div>
+      <div class="form-group"><label>Fecha de registro</label><input type="date" id="materiaFecha" required></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" onclick="cerrarModal('modalMateria')">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL ALUMNO -->
+<div class="modal-overlay" id="modalAlumno">
+  <div class="modal">
+    <h2 id="modalAlumnoTitle">Agregar Alumno</h2>
+    <form id="formAlumno" onsubmit="guardarAlumno(event)">
+      <input type="hidden" id="editAlumnoId">
+      <div class="form-group"><label>Materia</label><select id="alumnoMateria" required><option value="">-- Selecciona --</option></select></div>
+      <div class="form-group"><label>Matrícula</label><input type="number" id="alumnoMatricula" required></div>
+      <div class="form-group"><label>Nombre completo</label><input type="text" id="alumnoNombre" required></div>
+      <div class="form-group"><label>Semestre</label><select id="alumnoSemestre">
+        <option value="I">I</option><option value="II">II</option><option value="III">III</option><option value="IV">IV</option>
+        <option value="V">V</option><option value="VI">VI</option><option value="VII">VII</option><option value="VIII">VIII</option></select></div>
+      <div class="form-group"><label>Fecha de registro</label><input type="date" id="alumnoFecha" required></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" onclick="cerrarModal('modalAlumno')">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button></div>
+    </form>
+  </div>
+</div>
+
+<script>const LOGO_URL = "{{ url_for('static', filename='imagenes/logo_tecnm.png') }}";</script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

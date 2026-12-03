@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+
+# Base de datos (no subir tus registros personales a GitHub)
+basedatos.db
+*.db
+*.sqlite
+*.sqlite3
+
+# Entorno
+.env
+.flaskenv
+
+# Sistema
+.DS_Store
+Thumbs.db
