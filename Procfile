@@ -1,1 +1,1 @@
-web: python pagina.py
+web: gunicorn app:app
